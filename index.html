@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>The Code Kid — Quiz Conductor</title>
+    <link rel="icon" type="image/png" href="assets/logo.png" />
+    <link rel="icon" sizes="192x192" href="assets/logo.png" />
+    <link rel="apple-touch-icon" href="assets/logo.png" />
+    <meta name="theme-color" content="#ff7aa2" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+    <header class="app-header">
+      <div class="brand">
+        <img class="logo-img" src="assets/logo.png" alt="The Code Kid logo" onerror="this.style.display='none'" />
+        <h1>The Code Kid Quiz Conductor App</h1>
+      </div>
+      <nav class="tabs" role="tablist" aria-label="Main views">
+        <button class="tab active" data-target="#setup" role="tab" aria-selected="true">Setup</button>
+        <button class="tab" data-target="#play" role="tab" aria-selected="false">Play</button>
+        <button class="tab" data-target="#results" role="tab" aria-selected="false">Results</button>
+      </nav>
+    </header>
+
+    <main class="container">
+      <!-- SETUP VIEW -->
+      <section id="setup" class="view active" aria-labelledby="Setup">
+        <div class="cards two-col">
+          <article class="card">
+            <header class="card-header">
+              <h2>Participants</h2>
+              <div class="card-actions">
+                <button id="resetScoresBtn" class="btn ghost" title="Set all scores to 0">Reset scores</button>
+                <button id="clearAllBtn" class="btn danger ghost" title="Remove everything">Clear all</button>
+              </div>
+            </header>
+            <form id="addParticipantForm" class="row add-form" autocomplete="off">
+              <input id="participantName" type="text" placeholder="Add kid's name..." aria-label="New participant name" required />
+              <button type="submit" class="btn">Add</button>
+            </form>
+            <div id="participantsList" class="list participants" aria-live="polite"></div>
+          </article>
+
+          <article class="card" id="questionsCard">
+            <header class="card-header">
+              <h2>Questions</h2>
+              <div class="card-actions">
+                <button id="exportBtn" class="btn ghost">Export</button>
+                <label class="btn ghost file-btn">
+                  <input id="importFile" type="file" accept=".json" hidden />
+                  Import
+                </label>
+                <button id="loadSamplesBtn" class="btn ghost">Load samples</button>
+                <button id="lockQuestionsBtn" class="btn ghost">Lock</button>
+              </div>
+            </header>
+
+            <form id="addQuestionForm" class="add-question" autocomplete="off">
+              <label class="block">
+                <span>Question</span>
+                <textarea id="questionText" rows="2" placeholder="Type your question..." required></textarea>
+              </label>
+
+              <fieldset class="code-section">
+                <legend>Optional code snippet</legend>
+                <label class="row" style="align-items:center">
+                  <input id="codeToggle" type="checkbox" />
+                  <span>Include a code snippet</span>
+                  <select id="codeLang" class="code-lang" disabled>
+                    <option value="">Language…</option>
+                    <option value="javascript">JavaScript</option>
+                    <option value="python">Python</option>
+                    <option value="html">HTML</option>
+                    <option value="css">CSS</option>
+                    <option value="java">Java</option>
+                    <option value="cpp">C++</option>
+                    <option value="csharp">C#</option>
+                  </select>
+                </label>
+                <textarea id="codeSnippet" rows="6" placeholder="Paste code here…" disabled></textarea>
+              </fieldset>
+
+              <fieldset class="options-grid">
+                <legend>Options (choose the correct one)</legend>
+                <label class="option-item">
+                  <input type="radio" name="correctOption" value="0" required />
+                  <span class="opt-label">A</span>
+                  <input type="text" class="opt-input" id="opt0" placeholder="Option A" required />
+                </label>
+                <label class="option-item">
+                  <input type="radio" name="correctOption" value="1" />
+                  <span class="opt-label">B</span>
+                  <input type="text" class="opt-input" id="opt1" placeholder="Option B" required />
+                </label>
+                <label class="option-item">
+                  <input type="radio" name="correctOption" value="2" />
+                  <span class="opt-label">C</span>
+                  <input type="text" class="opt-input" id="opt2" placeholder="Option C" required />
+                </label>
+                <label class="option-item">
+                  <input type="radio" name="correctOption" value="3" />
+                  <span class="opt-label">D</span>
+                  <input type="text" class="opt-input" id="opt3" placeholder="Option D" required />
+                </label>
+              </fieldset>
+
+              <div class="row">
+                <button type="submit" class="btn">Add Question</button>
+                <button type="button" id="clearQuestionForm" class="btn ghost">Clear</button>
+              </div>
+            </form>
+
+            <div id="questionsList" class="list questions" aria-live="polite"></div>
+
+            <div id="questionsLockOverlay" class="lock-overlay" aria-hidden="true">
+              <div class="lock-content">
+                <div class="lock-emoji">🔒</div>
+                <div class="lock-title">Admin Only</div>
+                <div class="lock-sub">Unlock to add or edit questions</div>
+                <button id="unlockQuestionsBtn" class="btn">Unlock</button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- PLAY VIEW -->
+      <section id="play" class="view" aria-labelledby="Play">
+        <div class="cards two-col play-layout">
+          <article class="card question-card">
+            <header class="card-header">
+              <h2 id="questionTitle">Question</h2>
+              <div class="card-actions">
+                <button id="startBtn" class="btn" title="Start quiz">Start</button>
+                <button id="prevQBtn" class="btn ghost" title="Previous question">◀</button>
+                <button id="nextQBtn" class="btn ghost" title="Next question">▶</button>
+                <button id="endQuizBtn" class="btn danger ghost">End Quiz</button>
+              </div>
+            </header>
+            <div id="answererBar" class="answerer-bar" aria-live="polite"></div>
+            <div id="questionTextDisplay" class="question-text">No questions yet. Add some in Setup.</div>
+            <div id="codeArea" class="code-area"></div>
+            <div id="optionsContainer" class="options-choices"></div>
+            <div id="playStatus" class="play-status hint"></div>
+            <div class="row">
+              <button id="revealBtn" class="btn accent">Reveal answer</button>
+              <span id="revealHint" class="hint">Tap an option, select a kid, then Reveal. After reveal, tap kids to add +1</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <header class="card-header">
+              <h2>Scoreboard</h2>
+              <div class="card-actions">
+                <button id="shuffleKidsBtn" class="btn ghost">Shuffle</button>
+              </div>
+            </header>
+            <div id="scoreboard" class="list scoreboard" aria-live="polite"></div>
+          </article>
+        </div>
+        <div id="countdownOverlay" class="countdown hidden" aria-hidden="true">
+          <div class="count-num" id="countNum">3</div>
+        </div>
+      </section>
+
+      <!-- RESULTS VIEW -->
+      <section id="results" class="view" aria-labelledby="Results">
+        <article class="card">
+          <header class="card-header">
+            <h2>Final Results</h2>
+            <div class="card-actions">
+              <button id="restartBtn" class="btn">Restart Play</button>
+              <button id="resetScoresBtn2" class="btn ghost">Reset scores</button>
+            </div>
+          </header>
+          <div id="leaderboard" class="leaderboard"></div>
+        </article>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <small>Made with ❤️ by Pratyush</small>
+    </footer>
+
+    <!-- Admin Modal -->
+    <div id="adminModal" class="modal hidden" aria-hidden="true" role="dialog" aria-modal="true">
+      <div class="modal-backdrop"></div>
+      <div class="modal-content" role="document">
+        <h3>Admin Login</h3>
+        <form id="adminLoginForm" class="add-form" autocomplete="off">
+          <input id="adminIdInput" type="text" placeholder="Admin ID" required />
+          <input id="adminPasswordInput" type="password" placeholder="Password" required />
+          <div class="row">
+            <button type="submit" class="btn">Unlock</button>
+            <button type="button" id="cancelAdminModal" class="btn ghost">Cancel</button>
+          </div>
+          <div id="adminError" class="hint" style="color:#b00020"></div>
+        </form>
+      </div>
+    </div>
+
+    <script defer src="app.js"></script>
+  </body>
+  </html>
+
+
